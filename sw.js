@@ -1,5 +1,5 @@
 /* Wohnungsplaner: Service Worker. Immer zuerst frisch aus dem Netz laden, nur ohne Netz auf die zuletzt gespeicherte Fassung zurückgreifen. */
-var V = 'wp-v1';
+var V = 'wp-v2';
 self.addEventListener('install', function (e) {
   e.waitUntil(caches.open(V).then(function (c) { return c.addAll(['./', 'manifest.webmanifest', 'icon-192.png']); }).catch(function () {}).then(function () { return self.skipWaiting(); }));
 });

@@ -9,6 +9,8 @@ rules_version = '2';
 //   invites/{hid_an}          { hid, from, fromName, to, ts, exp }      Einladung in einen gemeinsamen Wohnungsplaner.
 //   households/{hid}          { members[], names{}, owner, vault, createdAt, joinInvite?, paidUntil? }
 //   households/{hid}/listen|eintraege|meta/{id}   die eigentlichen Daten des Wohnungsplaners.
+//   admins/{uid}              { email? }   Admin-Rolle. Nur über die Firebase-Konsole anlegbar (kein Zugriff aus der App heraus).
+//                             Admins sehen die Konten (Nutzername, Datum) und dürfen paidUntil setzen, aber nie Inhalte oder Schlüssel eines Haushalts lesen.
 //
 // Abo: paidUntil kann nur der Server setzen (Admin-Zugriff, z. B. später durch Stripe/Apple-Webhook), nie ein Nutzer.
 //      Der Testzeitraum (24 Stunden) läuft ab createdAt (Serverzeit). Die Funktion paywallAn() schaltet die Sperre nach Ablauf des Testzeitraums ein (jetzt noch aus).
@@ -33,11 +35,19 @@ service cloud.firestore {
     }
     function nutzerPfad(uid) { return /databases/$(database)/documents/users/$(uid); }
     function hatHaushalt() { return exists(nutzerPfad(ich())) && get(nutzerPfad(ich())).data.get('hid', null) != null; }
+    function istAdmin() { return angemeldet() && exists(/databases/$(database)/documents/admins/$(ich())); }
     function nameOk(n) { return n is string && n.size() >= 3 && n.size() <= 20; }
     function freundPfad(a, b) { return /databases/$(database)/documents/friendRequests/$(a + '_' + b); }
     function befreundet(a, b) {
       return (exists(freundPfad(a, b)) && get(freundPfad(a, b)).data.status == 'accepted')
           || (exists(freundPfad(b, a)) && get(freundPfad(b, a)).data.status == 'accepted');
+    }
+
+    // ---------- Admin-Rolle: nur lesbar für das eigene Konto, nie aus der App heraus änderbar ----------
+    match /admins/{uid} {
+      allow get: if angemeldet() && ich() == uid;
+      allow list: if false;
+      allow write: if false;
     }
 
     // ---------- Nutzernamen: eindeutig, nur einzeln nachschlagbar ----------
@@ -57,8 +67,8 @@ service cloud.firestore {
 
     // ---------- Profil ----------
     match /users/{uid} {
-      allow get: if angemeldet() && ich() == uid;
-      allow list: if false;
+      allow get: if angemeldet() && (ich() == uid || istAdmin());
+      allow list: if istAdmin();
       allow create: if angemeldet() && ich() == uid
         && request.resource.data.keys().hasOnly(['username', 'name', 'createdAt'])
         && request.resource.data.createdAt == request.time
@@ -152,6 +162,10 @@ service cloud.firestore {
         && request.resource.data.members == [resource.data.owner]
         && request.resource.data.names.keys().hasOnly(request.resource.data.members)
         && request.resource.data.names[resource.data.owner] == resource.data.names[resource.data.owner];
+      // Admin: nur das Abo-Datum eines Haushalts setzen oder entfernen (ohne den Haushalt zu lesen)
+      allow update: if istAdmin()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paidUntil'])
+        && (!('paidUntil' in request.resource.data) || request.resource.data.paidUntil is timestamp);
       allow delete: if false;
 
       // ---------- die Daten des Wohnungsplaners ----------
