@@ -1,0 +1,177 @@
+rules_version = '2';
+
+// Wohnungsplaner (Beta) – Firestore-Regeln
+//
+// Datenmodell
+//   usernames/{name}          { uid, name }                 Nutzername (klein geschrieben) -> Konto. Nur einzeln abrufbar, keine Liste.
+//   users/{uid}               { username, name, hid?, createdAt }   Profil, nur für den Besitzer sichtbar.
+//   friendRequests/{von_an}   { from, to, fromName, toName, status, ts }   Freundschaftsanfrage (pending/accepted/blocked).
+//   invites/{hid_an}          { hid, from, fromName, to, ts, exp }      Einladung in einen gemeinsamen Wohnungsplaner.
+//   households/{hid}          { members[], names{}, owner, vault, createdAt, joinInvite?, paidUntil? }
+//   households/{hid}/listen|eintraege|meta/{id}   die eigentlichen Daten des Wohnungsplaners.
+//
+// Abo: paidUntil kann nur der Server setzen (Admin-Zugriff, z. B. später durch Stripe/Apple-Webhook), nie ein Nutzer.
+//      Der Testzeitraum läuft ab createdAt (Serverzeit). Die Funktion paywallAn() schaltet die Sperre nach Ablauf des Testzeitraums ein (jetzt noch aus).
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // ---------- Schalter ----------
+    function paywallAn() { return false; }       // true = nach Testzeitraum ohne Abo sind Schreibzugriffe gesperrt (Lesen bleibt)
+    function testTage() { return 14; }
+
+    // ---------- Helfer ----------
+    function angemeldet() { return request.auth != null; }
+    function ich() { return request.auth.uid; }
+    function hhPfad(hid) { return /databases/$(database)/documents/households/$(hid); }
+    function hhDaten(hid) { return get(hhPfad(hid)).data; }
+    function istMitglied(hid) { return angemeldet() && exists(hhPfad(hid)) && ich() in hhDaten(hid).members; }
+    function aktiv(hid) {
+      return !paywallAn()
+        || request.time < hhDaten(hid).createdAt + duration.value(testTage(), 'd')
+        || ('paidUntil' in hhDaten(hid) && hhDaten(hid).paidUntil > request.time);
+    }
+    function nutzerPfad(uid) { return /databases/$(database)/documents/users/$(uid); }
+    function hatHaushalt() { return exists(nutzerPfad(ich())) && get(nutzerPfad(ich())).data.get('hid', null) != null; }
+    function nameOk(n) { return n is string && n.size() >= 3 && n.size() <= 20; }
+    function freundPfad(a, b) { return /databases/$(database)/documents/friendRequests/$(a + '_' + b); }
+    function befreundet(a, b) {
+      return (exists(freundPfad(a, b)) && get(freundPfad(a, b)).data.status == 'accepted')
+          || (exists(freundPfad(b, a)) && get(freundPfad(b, a)).data.status == 'accepted');
+    }
+
+    // ---------- Nutzernamen: eindeutig, nur einzeln nachschlagbar ----------
+    match /usernames/{name} {
+      allow get: if angemeldet();
+      allow list: if false;
+      allow create: if angemeldet()
+        && name.matches('[a-z0-9_]{3,20}')
+        && request.resource.data.keys().hasOnly(['uid', 'name'])
+        && request.resource.data.uid == ich()
+        && nameOk(request.resource.data.name)
+        && request.resource.data.name.lower() == name
+        && getAfter(nutzerPfad(ich())).data.username == name;
+      allow update: if false;
+      allow delete: if angemeldet() && resource.data.uid == ich();
+    }
+
+    // ---------- Profil ----------
+    match /users/{uid} {
+      allow get: if angemeldet() && ich() == uid;
+      allow list: if false;
+      allow create: if angemeldet() && ich() == uid
+        && request.resource.data.keys().hasOnly(['username', 'name', 'createdAt'])
+        && request.resource.data.createdAt == request.time
+        && nameOk(request.resource.data.name)
+        && request.resource.data.name.lower() == request.resource.data.username
+        && getAfter(/databases/$(database)/documents/usernames/$(request.resource.data.username)).data.uid == uid;
+      // nur das Feld hid darf sich ändern: setzen nur für einen Haushalt, in dem man Mitglied ist; leeren immer
+      allow update: if angemeldet() && ich() == uid
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hid'])
+        && (request.resource.data.get('hid', null) == null
+            || ich() in getAfter(hhPfad(request.resource.data.hid)).data.members);
+      allow delete: if false;
+    }
+
+    // ---------- Freunde ----------
+    match /friendRequests/{id} {
+      // zwei getrennte Freigaben (statt „||“), damit auch Abfragen mit nur einem Filter (from oder to) erlaubt sind
+      allow read: if angemeldet() && resource.data.from == ich();
+      allow read: if angemeldet() && resource.data.to == ich();
+      allow create: if angemeldet()
+        && request.resource.data.keys().hasOnly(['from', 'to', 'fromName', 'toName', 'status', 'ts'])
+        && request.resource.data.from == ich()
+        && request.resource.data.to is string && request.resource.data.to != ich()
+        && id == ich() + '_' + request.resource.data.to
+        && request.resource.data.status == 'pending'
+        && request.resource.data.ts == request.time
+        && nameOk(request.resource.data.toName)
+        && request.resource.data.fromName == get(nutzerPfad(ich())).data.name
+        && !exists(freundPfad(request.resource.data.to, ich()));
+      allow update: if angemeldet() && resource.data.to == ich()
+        && resource.data.status == 'pending'
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['status'])
+        && request.resource.data.status in ['accepted', 'blocked'];
+      allow delete: if angemeldet()
+        && (resource.data.to == ich() || (resource.data.from == ich() && resource.data.status != 'blocked'));
+    }
+
+    // ---------- Einladungen in einen gemeinsamen Wohnungsplaner ----------
+    match /invites/{id} {
+      // zwei getrennte Freigaben (statt „||“), damit auch Abfragen mit nur einem Filter (from oder to) erlaubt sind
+      allow read: if angemeldet() && resource.data.from == ich();
+      allow read: if angemeldet() && resource.data.to == ich();
+      allow create: if angemeldet()
+        && request.resource.data.keys().hasOnly(['hid', 'from', 'fromName', 'to', 'ts', 'exp'])
+        && request.resource.data.from == ich()
+        && request.resource.data.hid is string && request.resource.data.to is string
+        && id == request.resource.data.hid + '_' + request.resource.data.to
+        && request.resource.data.ts == request.time
+        && request.resource.data.exp > request.time
+        && request.resource.data.exp <= request.time + duration.value(30, 'd')
+        && request.resource.data.fromName == get(nutzerPfad(ich())).data.name
+        && istMitglied(request.resource.data.hid)
+        && hhDaten(request.resource.data.hid).members.size() == 1
+        && befreundet(ich(), request.resource.data.to);
+      allow update: if false;
+      allow delete: if angemeldet() && (resource.data.to == ich() || resource.data.from == ich());
+    }
+
+    // ---------- Haushalt (maximal 2 Personen) ----------
+    match /households/{hid} {
+      allow get: if angemeldet() && ich() in resource.data.members;
+      allow list: if false;
+      // anlegen: nur für sich allein, nur einmal pro Konto; der Testzeitraum beginnt mit der Serverzeit
+      allow create: if angemeldet()
+        && request.resource.data.keys().hasOnly(['members', 'names', 'owner', 'vault', 'createdAt'])
+        && request.resource.data.members == [ich()]
+        && request.resource.data.owner == ich()
+        && request.resource.data.names.keys().hasOnly([ich()])
+        && request.resource.data.names[ich()] == get(nutzerPfad(ich())).data.name
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.vault is string && request.resource.data.vault.size() == 44
+        && !hatHaushalt();
+      // beitreten: nur mit einer Einladung, die an mich gerichtet und noch gültig ist
+      allow update: if angemeldet()
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'names', 'joinInvite'])
+        && resource.data.members.size() == 1
+        && request.resource.data.members.size() == 2
+        && request.resource.data.members[0] == resource.data.members[0]
+        && request.resource.data.members[1] == ich()
+        && request.resource.data.joinInvite == hid + '_' + ich()
+        && exists(/databases/$(database)/documents/invites/$(hid + '_' + ich()))
+        && get(/databases/$(database)/documents/invites/$(hid + '_' + ich())).data.exp > request.time
+        && request.resource.data.names.keys().hasOnly(request.resource.data.members)
+        && request.resource.data.names[ich()] == get(nutzerPfad(ich())).data.name
+        && request.resource.data.names[resource.data.members[0]] == resource.data.names[resource.data.members[0]];
+      // verlassen bzw. Partner entfernen: danach bleibt nur die Besitzerin / der Besitzer übrig
+      allow update: if angemeldet()
+        && ich() in resource.data.members
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'names'])
+        && resource.data.members.size() == 2
+        && request.resource.data.members == [resource.data.owner]
+        && request.resource.data.names.keys().hasOnly(request.resource.data.members)
+        && request.resource.data.names[resource.data.owner] == resource.data.names[resource.data.owner];
+      allow delete: if false;
+
+      // ---------- die Daten des Wohnungsplaners ----------
+      match /listen/{id} {
+        allow read: if istMitglied(hid);
+        allow create, update, delete: if istMitglied(hid) && aktiv(hid);
+      }
+      match /eintraege/{id} {
+        allow read: if istMitglied(hid);
+        allow create, update, delete: if istMitglied(hid) && aktiv(hid);
+      }
+      match /meta/{id} {
+        allow read: if istMitglied(hid);
+        allow create, update, delete: if istMitglied(hid) && aktiv(hid);
+      }
+    }
+
+    // alles andere ist gesperrt
+    match /{andere=**} {
+      allow read, write: if false;
+    }
+  }
+}
