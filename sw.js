@@ -11,6 +11,8 @@ self.addEventListener('fetch', function (e) {
   if (r.method !== 'GET') return;
   var u = new URL(r.url);
   if (u.origin !== location.origin) return;
+  /* Die Beta (Unterordner /beta/) hat ihren eigenen Service Worker und darf den Zwischenspeicher dieser Seite nicht überschreiben */
+  if (u.pathname.indexOf('/beta/') !== -1) return;
   e.respondWith(
     fetch(r, { cache: 'no-cache' }).then(function (res) {
       if (res && res.ok) { var cp = res.clone(); caches.open(V).then(function (c) { c.put(r.mode === 'navigate' ? './' : r, cp); }).catch(function () {}); }
