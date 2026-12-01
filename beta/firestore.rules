@@ -11,14 +11,14 @@ rules_version = '2';
 //   households/{hid}/listen|eintraege|meta/{id}   die eigentlichen Daten des Wohnungsplaners.
 //
 // Abo: paidUntil kann nur der Server setzen (Admin-Zugriff, z. B. später durch Stripe/Apple-Webhook), nie ein Nutzer.
-//      Der Testzeitraum läuft ab createdAt (Serverzeit). Die Funktion paywallAn() schaltet die Sperre nach Ablauf des Testzeitraums ein (jetzt noch aus).
+//      Der Testzeitraum (24 Stunden) läuft ab createdAt (Serverzeit). Die Funktion paywallAn() schaltet die Sperre nach Ablauf des Testzeitraums ein (jetzt noch aus).
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
     // ---------- Schalter ----------
     function paywallAn() { return false; }       // true = nach Testzeitraum ohne Abo sind Schreibzugriffe gesperrt (Lesen bleibt)
-    function testTage() { return 14; }
+    function testStunden() { return 24; }      // Testzeitraum ab Anlegen des Haushalts: 24 Stunden
 
     // ---------- Helfer ----------
     function angemeldet() { return request.auth != null; }
@@ -28,7 +28,7 @@ service cloud.firestore {
     function istMitglied(hid) { return angemeldet() && exists(hhPfad(hid)) && ich() in hhDaten(hid).members; }
     function aktiv(hid) {
       return !paywallAn()
-        || request.time < hhDaten(hid).createdAt + duration.value(testTage(), 'd')
+        || request.time < hhDaten(hid).createdAt + duration.value(testStunden(), 'h')
         || ('paidUntil' in hhDaten(hid) && hhDaten(hid).paidUntil > request.time);
     }
     function nutzerPfad(uid) { return /databases/$(database)/documents/users/$(uid); }
