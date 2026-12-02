@@ -1,4 +1,4 @@
-<!doctype html><html lang="de"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><meta name="color-scheme" content="light dark"><meta name="theme-color" id="tc" content="#F3EADA"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Wohnungsplaner"><meta name="apple-mobile-web-app-status-bar-style" content="default"><title>Wohnungsplaner</title><script>try{if(localStorage.getItem("wp-theme")==="dark"){document.documentElement.setAttribute("data-theme","dark");document.getElementById("tc").setAttribute("content","#16120D")}}catch(e){}</script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Figtree:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
+<!doctype html><html lang="de"><head><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'sha256-i7P6+N3dneNlCcBBLdIrT1ryVLaxRWyxUOzQ5jbttvk=' 'sha256-UEQq9S6eotFoPCpXHCYHmcrWF13Xci08WP9j/uUwxdA=' 'sha256-fqwjsii9eZDbdejK4HopSS7C3cn7yjIaMO3cia7HXIE=' 'sha256-/ZUXks4GqaLfqg6SSVWv+qKEjW2o4aawHQa2/eGhNBQ=' 'sha256-SL8AMO3mGJutmBWVbHpiwVSDIDewbVUFhevM3Mq9gXA=' https://www.gstatic.com https://apis.google.com; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src https://fonts.gstatic.com data:; img-src 'self' data: blob: https://tile.openstreetmap.org https://*.tile.openstreetmap.org; connect-src 'self' https://*.googleapis.com https://*.firebaseapp.com https://nominatim.openstreetmap.org; frame-src https://*.firebaseapp.com https://*.web.app https://*.googleapis.com https://accounts.google.com; manifest-src 'self'; worker-src 'self'; object-src 'none'; base-uri 'none'; form-action 'none'"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,viewport-fit=cover"><meta name="robots" content="noindex"><link rel="preconnect" href="https://www.gstatic.com" crossorigin><link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-app-compat.js"><link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-auth-compat.js"><link rel="preload" as="script" href="https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore-compat.js"><link rel="preconnect" href="https://firestore.googleapis.com"><link rel="preconnect" href="https://identitytoolkit.googleapis.com"><meta name="color-scheme" content="light dark"><meta name="theme-color" id="tc" content="#F3EADA"><link rel="manifest" href="manifest.webmanifest"><link rel="icon" type="image/png" href="icon-192.png"><link rel="apple-touch-icon" href="apple-touch-icon.png"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Wohnungsplaner"><meta name="apple-mobile-web-app-status-bar-style" content="default"><title>Wohnungsplaner</title><script>try{if(localStorage.getItem("wp-theme")==="dark"){document.documentElement.setAttribute("data-theme","dark");document.getElementById("tc").setAttribute("content","#16120D")}}catch(e){}</script><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Fraunces:opsz,wght@9..144,500;9..144,600&family=Figtree:wght@400;500;600&family=IBM+Plex+Mono:wght@400;500&display=swap">
 <style>:root{color-scheme:light dark;box-sizing:border-box}[hidden]{display:none!important}body{margin:0}:root{--bg:#F3EADA;--surface:#FFFBF3;--sunken:#EBDFC9;--fg:#3D3225;--muted:#7C6F5C;--line:#E2D6BF;--accent:#8B6A47;--accent-fg:#fff;--accent-soft:#F0E4CD;--danger:#A5472F}
 :root[data-theme="dark"]{--bg:#16120D;--surface:#211B14;--sunken:#2C241A;--fg:#F2E8D5;--muted:#B3A68F;--line:#3A3024;--accent:#D0A573;--accent-fg:#1A130C;--accent-soft:#3A2D1E;--danger:#EE9A80}
 #auth[hidden]{display:none}
@@ -10,7 +10,7 @@
 .au-sub{margin:0 0 4px;color:var(--muted);font-size:.95rem}
 .au-form{display:flex;flex-direction:column;gap:12px}
 .au-f{display:flex;flex-direction:column;gap:4px;font-size:.85rem;color:var(--muted)}
-.au-in{font:inherit;color:var(--fg);padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);min-width:0;box-sizing:border-box;width:100%}
+.au-in{font:inherit;font-size:16px;color:var(--fg);padding:12px;border:1px solid var(--line);border-radius:10px;background:var(--surface);min-width:0;box-sizing:border-box;width:100%}
 .au-in:focus{outline:2px solid var(--accent);outline-offset:1px}
 .au-btn{font:inherit;font-weight:600;padding:12px;border:0;border-radius:10px;background:var(--accent);color:var(--accent-fg);cursor:pointer;touch-action:manipulation}
 .au-btn:disabled{opacity:.55;cursor:default}
@@ -35,8 +35,8 @@
 .so-btn.danger{background:var(--danger);color:#fff;border-color:var(--danger)}
 .so-btn.danger-o{color:var(--danger);border-color:var(--danger);background:transparent;align-self:flex-start}
 .so-btn:disabled{opacity:.55;cursor:default}
-.so-add{display:flex;gap:8px}
-.so-add .au-in{flex:1 1 0;width:0;min-width:0}
+.so-add{display:flex;flex-wrap:wrap;gap:8px}
+.so-add .au-in{flex:1 1 9.5rem;width:auto;min-width:0}
 .so-empty{margin:0;color:var(--muted);font-size:.9rem}
 .set-in .so-sec:first-child{border-top:0;margin-top:0}
 .online{display:none!important}
@@ -46,6 +46,10 @@
 #settings-btn{position:relative}
 #settings-btn.news::after{content:'';position:absolute;top:4px;right:4px;width:11px;height:11px;border-radius:50%;background:var(--danger);border:2px solid var(--surface)}
 .set-in>.so-btn{margin-top:12px}
+
+/* Während die Listen laden, steht die App unsichtbar neben dem Bildschirm (Maße stimmen schon), nur die Ladekarte ist zu sehen */
+body.wp-wait>:not(#auth):not(script):not(style){position:absolute!important;left:-99999px!important;top:0!important;width:100vw!important;max-height:100vh!important;overflow:hidden!important;visibility:hidden!important;pointer-events:none!important}
+.so-sec>.au-in{width:100%;box-sizing:border-box;margin:6px 0}
 </style></head><body><div id="auth"></div>
 <template id="app-html"><style>
 /* Layout: eine ruhige Spalte. Reiter oben, darunter die aktive Liste, bei Preislisten endet sie mit einer Summenzeile wie auf einem Kassenbon. */
@@ -121,7 +125,7 @@ button { cursor: pointer; }
 .bar > i { display: block; height: 100%; background: var(--ok); width: 0; transition: width .25s ease; }
 @media (prefers-reduced-motion: reduce) { .bar > i { transition: none; } }
 
-.menu summary { cursor: pointer; color: var(--muted); font-size: 0.88rem; width: max-content; }
+.menu summary { cursor: pointer; color: var(--muted); font-size: 0.88rem; width: max-content; max-width: 100%; overflow-wrap: anywhere; }
 .menu summary:hover { color: var(--fg); }
 .menu-body { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; margin-top: 10px; padding: 12px; background: var(--sunken); border-radius: 8px; }
 .menu-body input[type=text] { flex: 1 1 200px; min-width: 0; }
@@ -323,6 +327,9 @@ body { background: var(--bg); padding: 0 0 90px; }
   .tab, .tab[aria-selected="true"] { grid-template-columns: 1fr; grid-template-areas: "i" "n" "s" "m"; justify-items: center; text-align: center; padding: 12px 3px; row-gap: 3px; border-radius: 18px; min-height: 0; }
   .tab .ti { width: 38px; height: 38px; border-radius: 12px; margin-bottom: 4px; }
   .tab .tn { font-size: .76rem; align-self: auto; letter-spacing: -0.01em; }
+  .tab { min-width: 0; }
+  .tab .tn, .tab .ts { max-width: 100%; overflow-wrap: anywhere; -webkit-hyphens: auto; hyphens: auto; }
+  @media (max-width: 360px) { .tab .tn { font-size: .7rem; } .tab .ts { font-size: .68rem; } }
   .tab .ts { font-size: .72rem; line-height: 1.25; }
   .tab .mini { align-self: stretch; margin-top: 8px; }
   .addtab { align-self: stretch; justify-content: center; padding: 10px 16px; }
@@ -2197,6 +2204,8 @@ html.in-app::-webkit-scrollbar, html.in-app *::-webkit-scrollbar { display: none
       if (typeof v === 'string') o[k] = v.length > lim ? v.slice(0, lim) : v;
       else if (typeof v === 'number') o[k] = isFinite(v) && Math.abs(v) <= ((k === 'preis' || k === 'menge') ? 1e9 : 1e15) ? v : 0;
       else if (typeof v === 'boolean') o[k] = v;
+      /* Listen aus Text (Favoriten, eigene Farbmischung): höchstens 50 Einträge, jeder Eintrag nur Text in vernünftiger Länge */
+      else if (Array.isArray(v)) o[k] = v.slice(0, 50).filter(function (x) { return typeof x === 'string'; }).map(function (x) { return x.length > 200 ? x.slice(0, 200) : x; });
     }
     return o;
   }
@@ -2321,7 +2330,7 @@ html.in-app::-webkit-scrollbar, html.in-app *::-webkit-scrollbar { display: none
   }
   function schedule() {
     persist();
-    if (loaded.l && loaded.i) scheduleBackup();
+    if (loaded.l && loaded.i) { scheduleBackup(); if (window.__WP_READY) setTimeout(window.__WP_READY, 0); }
     var a = document.activeElement;
     if (a && a.matches && a.matches('#rows input[type=text], #rows textarea, #hh-rows input[type=text], #hh-rows textarea, #hh-in-rows input[type=text], #hh-in-rows textarea, #cd-rows input[type=text], #qt-list input[type=text], #qt-list textarea')) { pending = true; return; }
     render();
@@ -4452,8 +4461,10 @@ html.in-app::-webkit-scrollbar, html.in-app *::-webkit-scrollbar { display: none
     return f;
   }
   function wkLinkBtn(d) {
-    if (!d.link) return null;
-    return h('a', { class: 'btn', href: d.link, target: '_blank', rel: 'noopener noreferrer', title: d.link }, svgEl(LINK_SVG), linkHost(d.link) || 'Link', svgEl(OPEN_SVG));
+    /* Der Link steht verschlüsselt in der Datenbank; wer den Haushaltsschlüssel hat, könnte dort auch „javascript:“ ablegen – darum beim Anzeigen immer erneut auf http(s) prüfen */
+    var lk = d.link ? normLink(d.link) : { ok: false };
+    if (!lk.ok || !lk.url) return null;
+    return h('a', { class: 'btn', href: lk.url, target: '_blank', rel: 'noopener noreferrer', title: lk.url }, svgEl(LINK_SVG), linkHost(lk.url) || 'Link', svgEl(OPEN_SVG));
   }
   function wkPopup(it, n) {
     var d = it.d, facts = wkFactChips(d);
@@ -5298,6 +5309,7 @@ window.L=__LF;
   };
   function errText(e) { var c = e && e.code ? String(e.code) : ''; return ERR[c] || 'Das hat nicht geklappt. Bitte versuche es noch einmal.'; }
   var NAME_RE = /^[A-Za-z0-9_]{3,20}$/;
+  var RESERVED = /^(admin|administrator|support|wohnungsplaner|hilfe|team|service|system|root|moderator|staff|info)$/i;
   var EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
   function ts() { return fb.firestore.FieldValue.serverTimestamp(); }
   function colU() { return fs.collection('users'); }
@@ -5391,6 +5403,7 @@ window.L=__LF;
       e.preventDefault(); say('');
       var n = nm.querySelector('input').value.trim(), m = em.querySelector('input').value.trim(), a = p1.querySelector('input').value, b = p2.querySelector('input').value;
       if (!NAME_RE.test(n)) { say('Der Nutzername braucht 3 bis 20 Zeichen: Buchstaben, Zahlen oder Unterstrich.'); return; }
+      if (RESERVED.test(n)) { say('Dieser Nutzername ist reserviert. Bitte nimm einen anderen.'); return; }
       if (!EMAIL_RE.test(m)) { say('Bitte gib eine gültige E-Mail-Adresse ein.'); return; }
       if (a.length < 8) { say('Das Passwort braucht mindestens 8 Zeichen.'); return; }
       if (a !== b) { say('Die beiden Passwörter sind nicht gleich.'); return; }
@@ -5433,6 +5446,7 @@ window.L=__LF;
       e.preventDefault(); say('');
       var n = nm.querySelector('input').value.trim();
       if (!NAME_RE.test(n)) { say('Der Nutzername braucht 3 bis 20 Zeichen: Buchstaben, Zahlen oder Unterstrich.'); return; }
+      if (RESERVED.test(n)) { say('Dieser Nutzername ist reserviert. Bitte nimm einen anderen.'); return; }
       busyBtn(btn, true, 'Prüfen …');
       createProfile(auth.currentUser.uid, n).then(function () { return afterAuth(auth.currentUser); }).catch(function (er) { busyBtn(btn, false); say(errText(er)); });
     });
@@ -5555,6 +5569,11 @@ window.L=__LF;
     function accept(inv) {
       var b = fs.batch(), FV = fb.firestore.FieldValue, upd = { members: FV.arrayUnion(me), joinInvite: inv.id };
       upd['names.' + me] = myName;
+      /* Wer schon in einem gemeinsamen Wohnungsplaner ist, verlässt ihn beim Wechsel (sonst bliebe er dort heimlich Mitglied).
+         Gehört der alte Planer ihm und hängt noch ein Partner dran, geht das nicht: erst den Partner entfernen. */
+      var old = inApp && st.hh && st.hh.members && st.hh.members.length > 1 && S.hid !== inv.hid ? st.hh : null;
+      if (old && old.owner === me) return run(Promise.reject({ code: 'app/owner-shared' }));
+      if (old) { var lv = { members: [old.owner] }; lv['names.' + me] = FV.delete(); b.update(fs.collection('households').doc(S.hid), lv); }
       b.update(fs.collection('households').doc(inv.hid), upd);
       b.update(colU().doc(me), { hid: inv.hid });
       b.delete(fs.collection('invites').doc(inv.id));
@@ -5636,13 +5655,22 @@ window.L=__LF;
   ERR['app/none'] = 'Diesen Nutzernamen gibt es nicht. Prüfe die Schreibweise.';
   ERR['app/already'] = 'Ihr seid schon befreundet.';
   ERR['app/pending'] = 'Es gibt schon eine offene Anfrage.';
+  ERR['app/owner-shared'] = 'Dein Wohnungsplaner wird noch mit deinem Partner geteilt. Entferne zuerst deinen Partner, bevor du zu einem anderen wechselst.';
   ERR['app/invite-invalid'] = 'Diese Einladung gilt nicht mehr. Bitte lass dir eine neue schicken.';
 
   /* ---------- App starten ---------- */
   function boot() {
     S.booted = true;
     var tpl = document.getElementById('app-html'), lf = document.getElementById('app-lf');
-    root.hidden = true; clear(root);
+    /* Die Ladekarte bleibt stehen, bis die Listen da sind – sonst blitzt kurz eine leere App („0 €“) auf */
+    showLoading('Deine Listen werden geladen …');
+    document.body.classList.add('wp-wait');
+    var shown = false;
+    window.__WP_READY = function () {
+      if (shown) return; shown = true;
+      document.body.classList.remove('wp-wait'); root.hidden = true; clear(root);
+    };
+    setTimeout(window.__WP_READY, 9000);
     document.body.appendChild(tpl.content.cloneNode(true));
     window.__WP_ACCT = { id: S.user.uid, name: S.profile.name, p: 'h' };
     window.__WP_VAULT = String(S.hh.vault || '');
@@ -5651,13 +5679,82 @@ window.L=__LF;
     try {
       fs.collection('households').doc(S.hid).onSnapshot(function (d) {
         var v = d.data();
+        if (S.deleting) return;
         if (!v || !Array.isArray(v.members) || v.members.indexOf(S.user.uid) < 0) location.reload();
-      }, function (er) { if (er && er.code === 'permission-denied') location.reload(); });
+      }, function (er) { if (S.deleting) return; if (er && er.code === 'permission-denied') location.reload(); });
     } catch (e) {}
     var s = document.createElement('script');
     s.textContent = document.getElementById('app-js').textContent;
     document.body.appendChild(s);
     addSettings();
+  }
+  /* ---------- Konto löschen (Pflicht für Apps mit Konto): alles Eigene endgültig entfernen ---------- */
+  function wipeColl(name, hid) {
+    var cr = fs.collection('households').doc(hid).collection(name);
+    return cr.get().then(function (sn) {
+      var ids = sn.docs.map(function (d) { return String(d.id); }), p = Promise.resolve();
+      for (var i = 0; i < ids.length; i += 400) (function (part) {
+        p = p.then(function () { var b = fs.batch(); part.forEach(function (id) { b.delete(cr.doc(id)); }); return b.commit(); });
+      })(ids.slice(i, i + 400));
+      return p;
+    });
+  }
+  function dropMine(coll, field, me) {
+    return fs.collection(coll).where(field, '==', me).get().then(function (sn) {
+      /* Reste, die man nicht selbst löschen darf (z. B. eine blockierte Anfrage), bleiben stehen – sie enthalten nur Namen */
+      return Promise.all(sn.docs.map(function (d) { return fs.collection(coll).doc(String(d.id)).delete().catch(function () {}); }));
+    });
+  }
+  function deleteAccount(pw) {
+    var u = auth.currentUser, me = S.user.uid, hid = S.hid, uname = String(S.profile.username || '').toLowerCase();
+    if (!u || !u.email) return Promise.reject({ code: 'auth/user-not-found' });
+    return u.reauthenticateWithCredential(fb.auth.EmailAuthProvider.credential(u.email, pw)).then(function () {
+      return hid ? fs.collection('households').doc(hid).get() : null;
+    }).then(function (h) {
+      var hv = h && h.exists ? (h.data() || {}) : null;
+      if (hv && Array.isArray(hv.members) && hv.members.length > 1) { var er = new Error('partner'); er.code = 'app/has-partner'; throw er; }
+      S.deleting = true;
+      if (!hv) return;
+      /* erst die Inhalte, dann den Haushalt (ohne Haushalt wären die Inhalte nicht mehr erreichbar) */
+      return wipeColl('eintraege', hid).then(function () { return wipeColl('listen', hid); }).then(function () { return wipeColl('meta', hid); })
+        .then(function () { return fs.collection('households').doc(hid).delete(); });
+    }).then(function () {
+      return Promise.all([dropMine('friendRequests', 'from', me), dropMine('friendRequests', 'to', me), dropMine('invites', 'from', me), dropMine('invites', 'to', me)]);
+    }).then(function () {
+      var b = fs.batch();
+      if (uname) b.delete(fs.collection('usernames').doc(uname));
+      b.delete(colU().doc(me));
+      return b.commit();
+    }).then(function () { return u.delete(); }).then(function () { location.reload(); return new Promise(function () {}); }, function (er) { S.deleting = false; throw er; });
+  }
+  /* Konto löschen braucht die neuen Datenbank-Regeln (Löschen von Haushalt und Profil). Erst einschalten (DELACCT=1 beim Bauen), wenn sie veröffentlicht sind –
+     sonst würden die Inhalte gelöscht, der Haushalt selbst aber nicht. */
+  var DELETE_ON = false;
+  function deleteBox() {
+    if (!DELETE_ON) return null;
+    var say = el('p', { class: 'au-note', role: 'status', id: 'del-say' });
+    var open = el('button', { class: 'so-btn danger-o', type: 'button', id: 'del-open', text: 'Konto löschen …' });
+    var pw = el('input', { class: 'au-in', type: 'password', id: 'del-pw', autocomplete: 'current-password', 'aria-label': 'Dein Passwort zur Bestätigung', placeholder: 'Passwort' });
+    var go = el('button', { class: 'so-btn danger', type: 'button', id: 'del-go', text: 'Endgültig löschen' });
+    var no = el('button', { class: 'so-btn', type: 'button', id: 'del-no', text: 'Abbrechen' });
+    var form = el('div', { class: 'so-sec', id: 'del-form', hidden: true },
+      el('p', { class: 'au-hint', text: 'Dein Konto, dein Wohnungsplaner und alle Einträge darin werden endgültig gelöscht. Das lässt sich nicht rückgängig machen. Zur Sicherheit gib bitte dein Passwort ein.' }),
+      pw, el('span', { class: 'so-ask' }, go, no));
+    function bad(t) { say.className = 'au-note'; say.textContent = t; }
+    open.addEventListener('click', function () { form.hidden = false; open.hidden = true; say.textContent = ''; pw.focus(); });
+    no.addEventListener('click', function () { form.hidden = true; open.hidden = false; pw.value = ''; say.textContent = ''; });
+    go.addEventListener('click', function () {
+      if (!pw.value) { bad('Bitte gib dein Passwort ein.'); return; }
+      go.disabled = no.disabled = true; say.className = 'au-note good'; say.textContent = 'Wird gelöscht …';
+      deleteAccount(pw.value).catch(function (er) {
+        go.disabled = no.disabled = false;
+        var c = er && er.code;
+        if (c === 'auth/wrong-password' || c === 'auth/invalid-credential' || c === 'auth/invalid-login-credentials') bad('Das Passwort stimmt nicht.');
+        else if (c === 'app/has-partner') bad('Dein Wohnungsplaner wird noch gemeinsam genutzt. Entferne zuerst deinen Partner (oder verlasse den Planer) unter „Partner & Freunde“. Danach kannst du dein Konto löschen.');
+        else bad(errText(er));
+      });
+    });
+    return el('div', { class: 'so-sec' }, el('h2', { text: 'Konto löschen' }), open, form, say);
   }
   function addSettings() {
     var W = window.WPSettings; if (!W) return;
@@ -5689,6 +5786,7 @@ window.L=__LF;
           el('ul', { class: 'so-list' }, el('li', { class: 'so-row' }, el('span', { class: 'so-tx' }, el('b', { text: S.profile.name }), el('small', { text: 'Nutzername' }))), el('li', { class: 'so-row' }, el('span', { class: 'so-tx' }, el('b', { text: mail }), el('small', { text: 'E-Mail' })))),
           go, say
         );
+        var dbx = deleteBox(); if (dbx) b.append(dbx);
       }
     });
     /* Admin-Rolle: steht nur in der Datenbank (admins/<Konto>), per Konsole angelegt. Zeigt Konten und lässt Abos freischalten, nie Inhalte eines Haushalts. */

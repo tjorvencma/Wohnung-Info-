@@ -4,7 +4,7 @@ rules_version = '2';
 //
 // Datenmodell
 //   usernames/{name}          { uid, name }                 Nutzername (klein geschrieben) -> Konto. Nur einzeln abrufbar, keine Liste.
-//   users/{uid}               { username, name, hid?, createdAt }   Profil, nur für den Besitzer sichtbar.
+//   users/{uid}               { username, name, hid?, createdAt }   Profil, nur für den Besitzer sichtbar (und löschbar: „Konto löschen“).
 //   friendRequests/{von_an}   { from, to, fromName, toName, status, ts }   Freundschaftsanfrage (pending/accepted/blocked).
 //   invites/{hid_an}          { hid, from, fromName, to, ts, exp }      Einladung in einen gemeinsamen Wohnungsplaner.
 //   households/{hid}          { members[], names{}, owner, vault, createdAt, joinInvite?, paidUntil? }
@@ -56,6 +56,7 @@ service cloud.firestore {
       allow list: if false;
       allow create: if angemeldet()
         && name.matches('[a-z0-9_]{3,20}')
+        && !(name in ['admin', 'administrator', 'support', 'wohnungsplaner', 'hilfe', 'team', 'service', 'system', 'root', 'moderator', 'staff', 'info'])   // keine Verwechslung mit dem Betreiber
         && request.resource.data.keys().hasOnly(['uid', 'name'])
         && request.resource.data.uid == ich()
         && nameOk(request.resource.data.name)
@@ -80,7 +81,8 @@ service cloud.firestore {
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['hid'])
         && (request.resource.data.get('hid', null) == null
             || ich() in getAfter(hhPfad(request.resource.data.hid)).data.members);
-      allow delete: if false;
+      // Konto löschen: jede Person darf nur ihr eigenes Profil entfernen
+      allow delete: if angemeldet() && ich() == uid;
     }
 
     // ---------- Freunde ----------
@@ -166,20 +168,24 @@ service cloud.firestore {
       allow update: if istAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paidUntil'])
         && (!('paidUntil' in request.resource.data) || request.resource.data.paidUntil is timestamp);
-      allow delete: if false;
+      // Konto löschen: nur wer den Haushalt besitzt und allein darin ist (vorher werden die Daten darin gelöscht)
+      allow delete: if angemeldet() && resource.data.owner == ich() && resource.data.members == [ich()];
 
       // ---------- die Daten des Wohnungsplaners ----------
       match /listen/{id} {
         allow read: if istMitglied(hid);
-        allow create, update, delete: if istMitglied(hid) && aktiv(hid);
+        allow create, update: if istMitglied(hid) && aktiv(hid);
+        allow delete: if istMitglied(hid);   // Löschen bleibt immer möglich (auch ohne Abo), damit man seine Daten mitnehmen/entfernen kann
       }
       match /eintraege/{id} {
         allow read: if istMitglied(hid);
-        allow create, update, delete: if istMitglied(hid) && aktiv(hid);
+        allow create, update: if istMitglied(hid) && aktiv(hid);
+        allow delete: if istMitglied(hid);   // Löschen bleibt immer möglich (auch ohne Abo), damit man seine Daten mitnehmen/entfernen kann
       }
       match /meta/{id} {
         allow read: if istMitglied(hid);
-        allow create, update, delete: if istMitglied(hid) && aktiv(hid);
+        allow create, update: if istMitglied(hid) && aktiv(hid);
+        allow delete: if istMitglied(hid);   // Löschen bleibt immer möglich (auch ohne Abo), damit man seine Daten mitnehmen/entfernen kann
       }
     }
 
