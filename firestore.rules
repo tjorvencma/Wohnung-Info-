@@ -143,7 +143,7 @@ service cloud.firestore {
         && request.resource.data.createdAt == request.time
         && request.resource.data.vault is string && request.resource.data.vault.size() == 44
         && !hatHaushalt();
-      // beitreten: nur mit einer Einladung, die an mich gerichtet und noch gültig ist
+      // beitreten: nur mit einer Einladung, die an mich gerichtet und noch gültig ist, und nur in einen Planer, den die Besitzerin / der Besitzer noch selbst nutzt
       allow update: if angemeldet()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['members', 'names', 'joinInvite'])
         && resource.data.members.size() == 1
@@ -153,6 +153,7 @@ service cloud.firestore {
         && request.resource.data.joinInvite == hid + '_' + ich()
         && exists(/databases/$(database)/documents/invites/$(hid + '_' + ich()))
         && get(/databases/$(database)/documents/invites/$(hid + '_' + ich())).data.exp > request.time
+        && get(nutzerPfad(resource.data.members[0])).data.get('hid', null) == hid   // der Einladende nutzt diesen Planer noch (sonst wäre es ein verwaister „Geister-Planer“)
         && request.resource.data.names.keys().hasOnly(request.resource.data.members)
         && request.resource.data.names[ich()] == get(nutzerPfad(ich())).data.name
         && request.resource.data.names[resource.data.members[0]] == resource.data.names[resource.data.members[0]];
