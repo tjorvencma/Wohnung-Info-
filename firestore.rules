@@ -15,13 +15,13 @@ rules_version = '2';
 //
 // Abo: paidUntil setzt der Admin (später z. B. ein Stripe/Apple-Webhook) – oder ein Mitglied des Haushalts, das gleichzeitig einen noch freien Code einlöst
 //      (dann darf paidUntil höchstens um die Tage des Codes nach vorn rücken; der Code wird im selben Schritt als benutzt markiert).
-//      Der Testzeitraum (24 Stunden) läuft ab createdAt (Serverzeit). Die Funktion paywallAn() schaltet die Sperre nach Ablauf des Testzeitraums ein (seit 2.12.2026 eingeschaltet).
+//      Der Testzeitraum (24 Stunden) läuft ab createdAt (Serverzeit). Die Funktion paywallAn() schaltet die Sperre nach Ablauf des Testzeitraums ein (jetzt noch aus).
 
 service cloud.firestore {
   match /databases/{database}/documents {
 
     // ---------- Schalter ----------
-    function paywallAn() { return true; }       // true = nach Testzeitraum ohne Abo sind Schreibzugriffe gesperrt (Lesen bleibt)
+    function paywallAn() { return false; }       // true = nach Testzeitraum ohne Abo sind Schreibzugriffe gesperrt (Lesen bleibt)
     function testStunden() { return 24; }      // Testzeitraum ab Anlegen des Haushalts: 24 Stunden
 
     // ---------- Helfer ----------
