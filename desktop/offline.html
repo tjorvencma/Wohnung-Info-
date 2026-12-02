@@ -13,7 +13,7 @@ button{font:inherit;font-weight:600;padding:12px 22px;border:0;border-radius:10p
 <button id="r" type="button">Erneut versuchen</button>
 </main>
 <script>
-var u=new URLSearchParams(location.search).get('u')||'https://tjorvencma.github.io/Wohnung-Info-/';
+var SITE='https://tjorvencma.github.io/Wohnung-Info-/';var u=new URLSearchParams(location.search).get('u')||SITE;if(u.indexOf(SITE)!==0)u=SITE;
 document.getElementById('r').addEventListener('click',function(){location.href=u});
 window.addEventListener('online',function(){location.href=u});
 </script></body></html>
