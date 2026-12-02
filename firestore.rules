@@ -7,12 +7,14 @@ rules_version = '2';
 //   users/{uid}               { username, name, hid?, createdAt }   Profil, nur für den Besitzer sichtbar (und löschbar: „Konto löschen“).
 //   friendRequests/{von_an}   { from, to, fromName, toName, status, ts }   Freundschaftsanfrage (pending/accepted/blocked).
 //   invites/{hid_an}          { hid, from, fromName, to, ts, exp }      Einladung in einen gemeinsamen Wohnungsplaner.
-//   households/{hid}          { members[], names{}, owner, vault, createdAt, joinInvite?, paidUntil? }
+//   households/{hid}          { members[], names{}, owner, vault, createdAt, joinInvite?, paidUntil?, paidCode? }
+//   codes/{code}              { days, note?, createdAt, createdBy, usedBy, usedAt, hid }   Freischalt-Code (12 Zeichen). Nur der Admin legt Codes an; jeder Code lässt sich genau einmal einlösen.
 //   households/{hid}/listen|eintraege|meta/{id}   die eigentlichen Daten des Wohnungsplaners.
 //   admins/{uid}              { email? }   Admin-Rolle. Nur über die Firebase-Konsole anlegbar (kein Zugriff aus der App heraus).
 //                             Admins sehen die Konten (Nutzername, Datum) und dürfen paidUntil setzen, aber nie Inhalte oder Schlüssel eines Haushalts lesen.
 //
-// Abo: paidUntil kann nur der Server setzen (Admin-Zugriff, z. B. später durch Stripe/Apple-Webhook), nie ein Nutzer.
+// Abo: paidUntil setzt der Admin (später z. B. ein Stripe/Apple-Webhook) – oder ein Mitglied des Haushalts, das gleichzeitig einen noch freien Code einlöst
+//      (dann darf paidUntil höchstens um die Tage des Codes nach vorn rücken; der Code wird im selben Schritt als benutzt markiert).
 //      Der Testzeitraum (24 Stunden) läuft ab createdAt (Serverzeit). Die Funktion paywallAn() schaltet die Sperre nach Ablauf des Testzeitraums ein (jetzt noch aus).
 
 service cloud.firestore {
@@ -41,6 +43,27 @@ service cloud.firestore {
     function befreundet(a, b) {
       return (exists(freundPfad(a, b)) && get(freundPfad(a, b)).data.status == 'accepted')
           || (exists(freundPfad(b, a)) && get(freundPfad(b, a)).data.status == 'accepted');
+    }
+
+    // ---------- Codes ----------
+    function codePfad(c) { return /databases/$(database)/documents/codes/$(c); }
+    function codeForm(c) { return c is string && c.matches('[A-HJ-NP-Z2-9]{12}'); }   // 12 Zeichen ohne I, O, 0, 1
+    // neu darf höchstens (Tage + 2) Tage hinter „von“ liegen und nicht mehr als 2 Tage vor den (Tage) – die 2 Tage fangen falsche Handy-Uhren ab
+    function fenster(neu, von, tage) {
+      return neu <= von + duration.value(tage + 2, 'd')
+        && neu + duration.value(2, 'd') >= von + duration.value(tage, 'd');
+    }
+    // Der Haushalt h löst Code c ein: der Code ist noch frei, wird im selben Schritt von mir für diesen Haushalt benutzt, und paidUntil passt zu seinen Tagen.
+    // Läuft noch ein Abo, zählen die Tage ab dessen Ende, sonst ab jetzt.
+    function einloesen(hid, c, neu, h) {
+      return exists(codePfad(c))
+        && get(codePfad(c)).data.usedBy == null
+        && getAfter(codePfad(c)).data.usedBy == ich()
+        && getAfter(codePfad(c)).data.hid == hid
+        && (
+          (((!('paidUntil' in h)) || h.paidUntil <= request.time) && fenster(neu, request.time, get(codePfad(c)).data.days))
+          || (('paidUntil' in h) && h.paidUntil > request.time && fenster(neu, h.paidUntil, get(codePfad(c)).data.days))
+        );
     }
 
     // ---------- Admin-Rolle: nur lesbar für das eigene Konto, nie aus der App heraus änderbar ----------
@@ -129,6 +152,33 @@ service cloud.firestore {
       allow delete: if angemeldet() && (resource.data.to == ich() || resource.data.from == ich());
     }
 
+    // ---------- Freischalt-Codes ----------
+    match /codes/{code} {
+      // Einzeln abrufbar (die Tage müssen vor dem Einlösen lesbar sein); die Codes sind zufällig, 12 Zeichen = 32^12 Möglichkeiten. Eine Liste sieht nur der Admin.
+      allow get: if angemeldet() && codeForm(code);
+      allow list: if istAdmin();
+      allow create: if istAdmin()
+        && codeForm(code)
+        && request.resource.data.keys().hasOnly(['days', 'note', 'createdAt', 'createdBy', 'usedBy', 'usedAt', 'hid'])
+        && request.resource.data.keys().hasAll(['days', 'createdAt', 'createdBy', 'usedBy', 'usedAt', 'hid'])
+        && request.resource.data.days is int && request.resource.data.days >= 1 && request.resource.data.days <= 36500
+        && (!('note' in request.resource.data) || (request.resource.data.note is string && request.resource.data.note.size() <= 60))
+        && request.resource.data.createdAt == request.time
+        && request.resource.data.createdBy == ich()
+        && request.resource.data.usedBy == null && request.resource.data.usedAt == null && request.resource.data.hid == null;
+      // Einlösen: nur ein freier Code, nur für einen eigenen Haushalt, und derselbe Schritt muss dort paidCode setzen
+      allow update: if angemeldet()
+        && resource.data.usedBy == null
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usedBy', 'usedAt', 'hid'])
+        && request.resource.data.usedBy == ich()
+        && request.resource.data.usedAt == request.time
+        && request.resource.data.hid is string
+        && istMitglied(request.resource.data.hid)
+        && getAfter(hhPfad(request.resource.data.hid)).data.get('paidCode', null) == code;
+      // der Admin darf nur freie Codes zurücknehmen (eingelöste bleiben als Nachweis stehen)
+      allow delete: if istAdmin() && resource.data.usedBy == null;
+    }
+
     // ---------- Haushalt (maximal 2 Personen) ----------
     match /households/{hid} {
       allow get: if angemeldet() && ich() in resource.data.members;
@@ -169,6 +219,13 @@ service cloud.firestore {
       allow update: if istAdmin()
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paidUntil'])
         && (!('paidUntil' in request.resource.data) || request.resource.data.paidUntil is timestamp);
+      // Code einlösen: ein Mitglied setzt paidUntil und paidCode; der Code wird im selben Schritt als benutzt markiert (Regel oben) – ohne freien Code geht nichts
+      allow update: if angemeldet()
+        && ich() in resource.data.members
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['paidUntil', 'paidCode'])
+        && codeForm(request.resource.data.get('paidCode', null))
+        && request.resource.data.paidUntil is timestamp
+        && einloesen(hid, request.resource.data.paidCode, request.resource.data.paidUntil, resource.data);
       // Konto löschen: nur wer den Haushalt besitzt und allein darin ist (vorher werden die Daten darin gelöscht)
       allow delete: if angemeldet() && resource.data.owner == ich() && resource.data.members == [ich()];
 
